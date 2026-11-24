@@ -11,6 +11,7 @@ import {
   VENDOR_DEVICES, makeDevice,
 } from './presets.js';
 import { GLYPH_LABEL } from './glyphs.js';
+import { LOCKUP_SVG } from './brand.js';
 import { measure } from './textmetrics.js';
 import * as API from './api.js';
 import { parsePath, startPoint, endPoint, pointAt } from './path.js';
@@ -151,6 +152,7 @@ class App {
     host.setTheme?.(theme);
     store.set('netdraw.theme', theme);
     this.editor.drawRulers?.();
+    this.editor.drawOverlay?.();
     this.syncToolbar?.();
   }
 
@@ -992,7 +994,7 @@ class App {
       case 'checkUpdate': return this.checkUpdate(true);
       case 'openUpdate': return this.update?.url && host.openReleasePage?.(this.update.url);
       case 'dismissUpdate': if (this.update) store.set('netdraw.updateDismissed', this.update.latest); $('#updatepill').hidden = true; return null;
-      case 'about': return this.toast(`NetDraw ${host.version || ''} · drag-and-drop network and architecture diagrams`);
+      case 'about': return this.showAbout();
       default: return null;
     }
   }
@@ -1076,7 +1078,7 @@ class App {
     if (ed.mode === 'connect') hint = 'Connect: drag from one icon to another. Esc to stop.';
     else if (n === 1 && ed.selectedItems()[0]?.type === 'connector') hint = 'Drag the ends onto icons · double-click the line to add a bend · Alt+click a bend to remove it';
     else if (n) hint = `${n} selected · arrows nudge (Shift = 10) · Ctrl+drag copies · Alt+drag moves a container without its contents`;
-    else hint = 'Drag icons from the left · drag from an icon\'s blue dot to connect · drag empty space (or inside a container) to select';
+    else hint = 'Drag icons from the left · drag from a dot on an icon\'s edge to connect · drag empty space (or inside a container) to select';
     $('#hint').textContent = hint;
   }
 
@@ -1216,7 +1218,7 @@ class App {
 
   showShortcuts() {
     const rows = [
-      ['Drag icon from the left', 'Add it'], ['Drag from an icon\'s blue dot', 'Draw a connector'], ['C / V / H', 'Connect / select / pan mode'],
+      ['Drag icon from the left', 'Add it'], ['Drag from a dot on an icon\'s edge', 'Draw a connector'], ['C / V / H', 'Connect / select / pan mode'],
       ['Double-click', 'Edit text · add a bend to a line'], ['Ctrl+drag', 'Copy while dragging'], ['Alt+drag a container', 'Move it without its contents'],
       ['Alt+click', 'Select one item inside a group'], ['Shift+drag', 'Move along one axis'], ['Arrows / Shift+arrows', 'Nudge 1 / 10 px'],
       ['Space+drag, middle mouse', 'Pan'], ['Ctrl+wheel', 'Zoom'], ['Ctrl+0 / Ctrl+1', 'Zoom to fit / to 100%'], ['Ctrl+G / Ctrl+Shift+G', 'Group / ungroup'],
@@ -1226,6 +1228,16 @@ class App {
       ['Ctrl+P / Ctrl+Shift+P', 'Export as PNG for print (300 dpi) / PDF'], ['Ctrl+N', 'New drawing (paper size or template)'],
     ];
     this.modal('Keyboard and mouse shortcuts', `<table class="keys">${rows.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`);
+  }
+
+  async showAbout() {
+    const body = `<div class="about">${LOCKUP_SVG}` +
+      `<p class="about-ver">Version ${esc(host.version || '')}</p>` +
+      '<p>Drag-and-drop editor for network and architecture diagrams: PNG, PDF, SVG and Visio exports, presentation mode and a built-in MCP server.</p>' +
+      '<p class="about-small">MIT licence. Bundled fonts, brand marks and Microsoft icons keep their own terms (NOTICE.md). © Jordy Thomassen, JT Secure Solutions.</p></div>';
+    const buttons = host.openReleasePage ? [['Close', true], ['Releases on GitHub', false]] : [['Close', true]];
+    const i = await this.modal('About', body, buttons);
+    if (i === 1) host.openReleasePage('https://github.com/jordy816/netdraw/releases/latest');
   }
 
   // Looks on GitHub for a newer release. Automatic check: at most once a day, silent unless there is news.

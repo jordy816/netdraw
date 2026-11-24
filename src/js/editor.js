@@ -10,8 +10,15 @@ import { makeConnector, FLOW_PRESETS, MM_PER_PX } from './presets.js';
 const RULER = 22;
 
 const NS = 'http://www.w3.org/2000/svg';
-const SEL = '#2563EB';
-const GUIDE = '#E11D48';
+// Overlay colours come from the theme roles in app.css (--sel, --guide, ...); refreshed on every overlay draw.
+const C = { sel: '#C2553A', guide: '#1F6173', attached: '#3F6B3D', label: '#8A5A00', fill: '#FBF8F2', grid: '#8C8375' };
+function readThemeColors(el) {
+  if (typeof document === 'undefined') return;
+  const css = getComputedStyle(el || document.documentElement);
+  const v = (n, d) => css.getPropertyValue(n).trim() || d;
+  C.sel = v('--sel', C.sel); C.guide = v('--guide', C.guide); C.attached = v('--attached', C.attached);
+  C.label = v('--label-handle', C.label); C.fill = v('--handle-fill', C.fill); C.grid = v('--grid-dot', C.grid);
+}
 
 export class Editor {
   constructor(app, viewport) {
@@ -40,6 +47,8 @@ export class Editor {
   setDarkPreview(on) {
     this.darkPreview = on;
     this.stage.classList.toggle('dark-preview', on);
+    // a white page (light theme, or dark theme with the dark preview off) gets the light overlay colours
+    if (on) delete this.stage.dataset.theme; else this.stage.dataset.theme = 'light';
   }
 
   // ---------------------------------------------------------------------------------------------- rulers (mm)
@@ -50,9 +59,9 @@ export class Editor {
     const r = this.vp.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
     const css = getComputedStyle(document.documentElement);
-    const bg = css.getPropertyValue('--ruler-bg').trim() || '#F8FAFC';
-    const fg = css.getPropertyValue('--ruler-fg').trim() || '#64748B';
-    const page = css.getPropertyValue('--ruler-page').trim() || '#FFFFFF';
+    const bg = css.getPropertyValue('--ruler-bg').trim() || '#EFE9DC';
+    const fg = css.getPropertyValue('--ruler-fg').trim() || '#5F5A52';
+    const page = css.getPropertyValue('--ruler-page').trim() || '#FBF8F2';
     const mmPerPx = this.doc.page.mmPerPx || MM_PER_PX;
     const pxPerMm = this.zoom / mmPerPx;                  // screen px per mm
     const steps = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
@@ -70,7 +79,7 @@ export class Editor {
       g.fillStyle = page;
       if (horiz) g.fillRect(o, 0, ext, RULER); else g.fillRect(0, o, RULER, ext);
       g.strokeStyle = fg; g.fillStyle = fg; g.lineWidth = 1;
-      g.font = '10px "IBM Plex Sans", sans-serif';
+      g.font = '10px Inter, "Segoe UI", sans-serif';
       const first = Math.floor((-o / pxPerMm) / minor) * minor;
       const last = ((len - o) / pxPerMm);
       g.beginPath();
@@ -88,11 +97,11 @@ export class Editor {
       g.stroke();
       if (mouse) {
         const m = (horiz ? mouse.x : mouse.y) * this.zoom + o;
-        g.strokeStyle = '#2563EB'; g.beginPath();
+        g.strokeStyle = css.getPropertyValue('--sel').trim() || '#C2553A'; g.beginPath();
         if (horiz) { g.moveTo(m + 0.5, 0); g.lineTo(m + 0.5, RULER); } else { g.moveTo(0, m + 0.5); g.lineTo(RULER, m + 0.5); }
         g.stroke();
       }
-      g.strokeStyle = css.getPropertyValue('--line').trim() || '#E2E8F0';
+      g.strokeStyle = css.getPropertyValue('--line').trim() || '#E2DACA';
       g.beginPath();
       if (horiz) { g.moveTo(0, RULER - 0.5); g.lineTo(len, RULER - 0.5); } else { g.moveTo(RULER - 0.5, 0); g.lineTo(RULER - 0.5, len); }
       g.stroke();
@@ -202,6 +211,7 @@ export class Editor {
     const ov = this.ov;
     ov.replaceChildren();
     if (this.present) return;
+    readThemeColors(this.stage);
     const px = 1 / this.zoom;
     const { width: W, height: H } = this.doc.page;
     if (this.showGrid) {
@@ -209,7 +219,7 @@ export class Editor {
       const step = g * Math.max(1, Math.ceil(6 / (g * this.zoom)));
       const defs = this.el('defs', {});
       const pat = this.el('pattern', { id: 'gridpat', width: step, height: step, patternUnits: 'userSpaceOnUse' }, defs);
-      this.el('circle', { cx: 0, cy: 0, r: 1.1 * px, fill: '#94A3B8' }, pat);
+      this.el('circle', { cx: 0, cy: 0, r: 1.1 * px, fill: C.grid }, pat);
       this.el('rect', { x: 0, y: 0, width: W, height: H, fill: 'url(#gridpat)', 'pointer-events': 'none' });
     }
     const items = this.selectedItems();
@@ -218,30 +228,30 @@ export class Editor {
       const b = this.bbox(it.id);
       if (!b) continue;
       this.el('rect', {
-        x: b.x - 4 * px, y: b.y - 4 * px, width: b.w + 8 * px, height: b.h + 8 * px, fill: 'none', stroke: SEL,
+        x: b.x - 4 * px, y: b.y - 4 * px, width: b.w + 8 * px, height: b.h + 8 * px, fill: 'none', stroke: C.sel,
         'stroke-width': 1.2 * px, 'stroke-dasharray': `${4 * px} ${3 * px}`, 'pointer-events': 'none',
       });
     }
     if (items.length === 1) this.drawHandles(items[0], px);
     else if (items.length > 1) {
       const u = M.union(items.map((i) => this.bbox(i.id)).filter(Boolean));
-      if (u) this.el('rect', { x: u.x - 8 * px, y: u.y - 8 * px, width: u.w + 16 * px, height: u.h + 16 * px, fill: 'none', stroke: SEL, 'stroke-width': 1 * px, 'pointer-events': 'none' });
+      if (u) this.el('rect', { x: u.x - 8 * px, y: u.y - 8 * px, width: u.w + 16 * px, height: u.h + 16 * px, fill: 'none', stroke: C.sel, 'stroke-width': 1 * px, 'pointer-events': 'none' });
       for (const it of items) if (it.type === 'connector') this.connectorOutline(it, px);
     }
     for (const g of this.guides) {
-      if (g.x != null) this.el('line', { x1: g.x, y1: 0, x2: g.x, y2: H, stroke: GUIDE, 'stroke-width': px, 'pointer-events': 'none' });
-      else this.el('line', { x1: 0, y1: g.y, x2: W, y2: g.y, stroke: GUIDE, 'stroke-width': px, 'pointer-events': 'none' });
+      if (g.x != null) this.el('line', { x1: g.x, y1: 0, x2: g.x, y2: H, stroke: C.guide, 'stroke-width': px, 'pointer-events': 'none' });
+      else this.el('line', { x1: 0, y1: g.y, x2: W, y2: g.y, stroke: C.guide, 'stroke-width': px, 'pointer-events': 'none' });
     }
     const d = this.drag;
     if (d?.kind === 'marquee' && d.started) {
       const x = Math.min(d.p0.x, d.p.x), y = Math.min(d.p0.y, d.p.y);
-      this.el('rect', { x, y, width: Math.abs(d.p.x - d.p0.x), height: Math.abs(d.p.y - d.p0.y), fill: 'rgba(37,99,235,.08)', stroke: SEL, 'stroke-width': px, 'pointer-events': 'none' });
+      this.el('rect', { x, y, width: Math.abs(d.p.x - d.p0.x), height: Math.abs(d.p.y - d.p0.y), fill: C.sel, 'fill-opacity': 0.08, stroke: C.sel, 'stroke-width': px, 'pointer-events': 'none' });
     }
     if (d?.kind === 'connect' && d.preview) {
       this.el('path', { d: d.preview, fill: 'none', stroke: d.flow.color, 'stroke-width': d.flow.width, 'stroke-dasharray': d.flow.dash || null, opacity: 0.75, 'stroke-linecap': 'round', 'pointer-events': 'none' });
     }
     const target = d?.target || (d?.kind === 'end' && d.snapNode);
-    if (target) this.el('circle', { cx: target.x, cy: target.y, r: target.r + 6 * px, fill: 'none', stroke: '#16A34A', 'stroke-width': 3 * px, 'pointer-events': 'none' });
+    if (target) this.el('circle', { cx: target.x, cy: target.y, r: target.r + 6 * px, fill: 'none', stroke: C.attached, 'stroke-width': 3 * px, 'pointer-events': 'none' });
     if (!d && this.hover && (this.mode === 'connect' || !this.sel.has(this.hover.id) || this.sel.size === 1)) this.drawPorts(this.hover, px);
   }
 
@@ -249,19 +259,19 @@ export class Editor {
     const pts = [[n.r, 0], [-n.r, 0], [0, n.r], [0, -n.r]];
     for (const [dx, dy] of pts) {
       this.el('circle', {
-        cx: n.x + dx, cy: n.y + dy, r: 5.5 * px, fill: '#fff', stroke: SEL, 'stroke-width': 2 * px,
+        cx: n.x + dx, cy: n.y + dy, r: 5.5 * px, fill: C.fill, stroke: C.sel, 'stroke-width': 2 * px,
         'data-handle': 'port', 'data-id': n.id, class: 'h-port',
       });
     }
   }
 
   connectorOutline(c, px) {
-    this.el('path', { d: c.d, fill: 'none', stroke: SEL, 'stroke-width': c.width + 5 * px, opacity: 0.25, 'pointer-events': 'none', 'stroke-linecap': 'round' });
+    this.el('path', { d: c.d, fill: 'none', stroke: C.sel, 'stroke-width': c.width + 5 * px, opacity: 0.25, 'pointer-events': 'none', 'stroke-linecap': 'round' });
   }
 
   drawHandles(it, px) {
     const hs = 8 * px;
-    const square = (x, y, attrs) => this.el('rect', { x: x - hs / 2, y: y - hs / 2, width: hs, height: hs, fill: '#fff', stroke: SEL, 'stroke-width': 1.5 * px, ...attrs });
+    const square = (x, y, attrs) => this.el('rect', { x: x - hs / 2, y: y - hs / 2, width: hs, height: hs, fill: C.fill, stroke: C.sel, 'stroke-width': 1.5 * px, ...attrs });
     if (it.type === 'zone' || it.type === 'image' || it.type === 'path') {
       const b = it.type === 'path' ? pathBBox(parsePath(it.d)) : { x: it.x, y: it.y, w: it.w, h: it.h };
       const dirs = { nw: [0, 0], n: [0.5, 0], ne: [1, 0], e: [1, 0.5], se: [1, 1], s: [0.5, 1], sw: [0, 1], w: [0, 0.5] };
@@ -284,20 +294,20 @@ export class Editor {
       let prev = null;
       segs.forEach((s, i) => {
         if (s.c === 'C') {
-          this.el('line', { x1: prev.x, y1: prev.y, x2: s.x1, y2: s.y1, stroke: SEL, 'stroke-width': px, 'pointer-events': 'none' });
-          this.el('line', { x1: s.x, y1: s.y, x2: s.x2, y2: s.y2, stroke: SEL, 'stroke-width': px, 'pointer-events': 'none' });
-          this.el('circle', { cx: s.x1, cy: s.y1, r: 4.5 * px, fill: SEL, 'data-handle': 'ctrl', 'data-seg': i, 'data-k': '1', class: 'h-ctrl' });
-          this.el('circle', { cx: s.x2, cy: s.y2, r: 4.5 * px, fill: SEL, 'data-handle': 'ctrl', 'data-seg': i, 'data-k': '2', class: 'h-ctrl' });
+          this.el('line', { x1: prev.x, y1: prev.y, x2: s.x1, y2: s.y1, stroke: C.sel, 'stroke-width': px, 'pointer-events': 'none' });
+          this.el('line', { x1: s.x, y1: s.y, x2: s.x2, y2: s.y2, stroke: C.sel, 'stroke-width': px, 'pointer-events': 'none' });
+          this.el('circle', { cx: s.x1, cy: s.y1, r: 4.5 * px, fill: C.sel, 'data-handle': 'ctrl', 'data-seg': i, 'data-k': '1', class: 'h-ctrl' });
+          this.el('circle', { cx: s.x2, cy: s.y2, r: 4.5 * px, fill: C.sel, 'data-handle': 'ctrl', 'data-seg': i, 'data-k': '2', class: 'h-ctrl' });
         } else if (s.c === 'Q') {
-          this.el('path', { d: `M${prev.x} ${prev.y} L${s.x1} ${s.y1} L${s.x} ${s.y}`, fill: 'none', stroke: SEL, 'stroke-width': px, 'pointer-events': 'none' });
-          this.el('circle', { cx: s.x1, cy: s.y1, r: 4.5 * px, fill: SEL, 'data-handle': 'ctrl', 'data-seg': i, 'data-k': '1', class: 'h-ctrl' });
+          this.el('path', { d: `M${prev.x} ${prev.y} L${s.x1} ${s.y1} L${s.x} ${s.y}`, fill: 'none', stroke: C.sel, 'stroke-width': px, 'pointer-events': 'none' });
+          this.el('circle', { cx: s.x1, cy: s.y1, r: 4.5 * px, fill: C.sel, 'data-handle': 'ctrl', 'data-seg': i, 'data-k': '1', class: 'h-ctrl' });
         }
         if ('x' in s) prev = s;
       });
       if (it.label) {
         const lp = pointAt(segs, it.labelPos ?? 0.5);
         const k = 6 * px;
-        this.el('path', { d: `M${lp.x} ${lp.y - k} L${lp.x + k} ${lp.y} L${lp.x} ${lp.y + k} L${lp.x - k} ${lp.y} Z`, fill: '#fff', stroke: '#D97706', 'stroke-width': 2 * px, 'data-handle': 'label', class: 'h-vertex' });
+        this.el('path', { d: `M${lp.x} ${lp.y - k} L${lp.x + k} ${lp.y} L${lp.x} ${lp.y + k} L${lp.x - k} ${lp.y} Z`, fill: C.fill, stroke: C.label, 'stroke-width': 2 * px, 'data-handle': 'label', class: 'h-vertex' });
       }
       const last = segs.length - 1;
       segs.forEach((s, i) => {
@@ -305,7 +315,7 @@ export class Editor {
         if (i === 0 || i === last) {
           const att = i === 0 ? it.from : it.to;
           this.el('circle', {
-            cx: s.x, cy: s.y, r: 6.5 * px, fill: att ? '#16A34A' : '#fff', stroke: att ? '#fff' : SEL, 'stroke-width': 2 * px,
+            cx: s.x, cy: s.y, r: 6.5 * px, fill: att ? C.attached : C.fill, stroke: att ? C.fill : C.sel, 'stroke-width': 2 * px,
             'data-handle': 'end', 'data-end': i === 0 ? 'from' : 'to', class: 'h-end',
           });
         } else square(s.x, s.y, { 'data-handle': 'vertex', 'data-seg': i, class: 'h-vertex' });

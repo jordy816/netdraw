@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0 — 2026-11-24 (not yet released)
+
+- New look: NetDraw now wears the JT Secure Solutions design (v2, "Ink & clay") in both themes:
+  - warm paper and charcoal surfaces instead of cool grey and blue-black; ink primary buttons; a clay accent for the
+    active tool, the focus ring and the selection handles
+  - Inter for the interface and Schibsted Grotesk for headings (bundled, no web fonts); the drawings themselves keep
+    IBM Plex Sans, and the renderer and exports are unchanged
+  - new app icon and `.netdraw` file icon: the "Keep" mark on an ink tile with NetDraw's sky-blue dot
+  - Help → About NetDraw opens a small About dialog (version, licence, link to the releases)
+- Canvas handles follow the theme: smart guides in blue-green, attached line ends in green, and on a white page they
+  always use the light colours so they stay readable
+- `tools/make-icons.mjs` builds the icons and the About logo from `build/brand/`; `tools/theme-shots.mjs` takes
+  screenshots of the main screens in both themes
+
 ## 1.3.1 — 2026-10-08
 
 - Menus tidied up:

@@ -426,7 +426,7 @@ function buildMenu() {
 
 function createWindow(startFile) {
   win = new BrowserWindow({
-    width: 1600, height: 1000, minWidth: 1000, minHeight: 640, backgroundColor: '#E9EDF2', show: false,
+    width: 1600, height: 1000, minWidth: 1000, minHeight: 640, backgroundColor: '#F5F1E8', show: false,
     title: 'NetDraw', icon: path.join(SRC, 'img', 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: false },
   });
@@ -555,7 +555,7 @@ function wireIpc() {
   ipcMain.on('version', (e) => { e.returnValue = app.getVersion(); });
   ipcMain.on('setTheme', (_e, t) => {
     nativeTheme.themeSource = ['light', 'dark'].includes(t) ? t : 'system';
-    win?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#0B0F17' : '#E9EDF2');
+    win?.setBackgroundColor(nativeTheme.shouldUseDarkColors ? '#171513' : '#F5F1E8');
   });
   ipcMain.on('setPresenting', (_e, on) => {
     if (!win) return;

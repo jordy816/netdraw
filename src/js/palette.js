@@ -88,7 +88,7 @@ export class Palette {
           `<svg viewBox="0 0 54 12" width="54" height="12"><defs><marker id="pm-${esc(f.key)}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="${f.color}"/></marker></defs>` +
           `<line x1="${f.arrowStart ? 7 : 3}" y1="6" x2="${f.arrowEnd ? 47 : 51}" y2="6" stroke="${f.color}" stroke-width="${Math.min(f.width, 3)}" stroke-linecap="round"${f.dash ? ` stroke-dasharray="${f.dash}"` : ''}${f.arrowEnd ? ` marker-end="url(#pm-${esc(f.key)})"` : ''}${f.arrowStart ? ` marker-start="url(#pm-${esc(f.key)})"` : ''}/></svg>` +
           `<span>${esc(f.label)}</span></button>${f.custom ? `<button class="libdel" data-flowdel="${esc(f.key)}" title="Remove this line style">×</button>` : ''}</div>`).join('') +
-        '</div><p class="hint">Pick a style, then drag from an icon\'s blue dot to another icon. Press <kbd>C</kbd> to draw from anywhere on an icon.</p></details>');
+        '</div><p class="hint">Pick a style, then drag from a dot on an icon\'s edge to another icon. Press <kbd>C</kbd> to draw from anywhere on an icon.</p></details>');
       html.push('<details open><summary>Text</summary><div class="list">' +
         TEXT_PRESETS.map((p) => `<button class="litem" data-spec='${esc(JSON.stringify({ kind: 'text', key: p.key }))}'>` +
           `<span style="font-size:${Math.min(p.t.size, 18)}px;font-weight:${p.t.weight};color:${p.t.color};${p.t.italic ? 'font-style:italic' : ''}">${esc(p.label)}</span></button>`).join('') +
