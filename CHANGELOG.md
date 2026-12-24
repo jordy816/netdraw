@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.0 — 2026-11-24 (not yet released)
+## 1.4.0 — 2026-12-24
 
 - New look: NetDraw now wears the JT Secure Solutions design (v2, "Ink & clay") in both themes:
   - warm paper and charcoal surfaces instead of cool grey and blue-black; ink primary buttons; a clay accent for the
