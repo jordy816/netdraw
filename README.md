@@ -145,8 +145,8 @@ node tools/glyph-sheet.mjs icons.png               contact sheet of every icon
 npx electron-builder --win --x64                    Windows zip + portable exe (works on Linux, no Wine)
 ```
 
-The GitHub Actions workflow builds the Windows installer, zip and portable exe on every `v*` tag and attaches them
-to a release.
+`.forgejo/windows.ps1` builds the Windows installer, zip and portable exe on the author's own PC; they are attached to
+each release by hand.
 
 ### Code map
 
